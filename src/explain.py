@@ -57,21 +57,56 @@ def explain_forecast(model, features = forecast_cols):
 
     return results
 
-if __name__ == "__main__":
-    data_path = Path("data") / "processed" / "T1_electricity_hourly_dataset.parquet"
+
+def run_explain_experiment(
+    data_path="data/processed/features_electricity_hourly_dataset.parquet",
+    model_path=None,
+    meter_id="T1",
+):
     df = pd.read_parquet(data_path)
 
-    model_path = Path("models") / "T1_xgboost.json"
+    if "timestamp" not in df.columns:
+        df = df.reset_index()
+
+    if "meter_id" in df.columns:
+        df = df[df["meter_id"] == meter_id].copy()
+
+    if df.empty:
+        raise ValueError(f"No records found for meter {meter_id}.")
+
+    missing_cols = [
+        col for col in forecast_cols
+        if col not in df.columns
+    ]
+    if missing_cols:
+        raise ValueError(f"Missing forecasting features: {missing_cols}")
+
+    feature_cols = forecast_cols
+    features = df[feature_cols]
+
+    if features.empty:
+        raise ValueError(
+            f"No forecasting rows available for meter {meter_id}."
+        )
+
+    if model_path is None:
+        model_path = f"models/{meter_id}_xgboost.json"
+
     xgb_model = XGBRegressor()
     xgb_model.load_model(model_path)
 
-    # Generate SHAP explanations
-    shap_results = explain_forecast(xgb_model)
+    shap_results = explain_forecast(xgb_model, features)
     print("SHAP explanations generated successfully.")
     print(shap_results.head())
 
-    # Save SHAP results to a CSV file
-    shap_results_path = Path("data") / "results" / "shap_explanations.csv"
+    shap_results_path = (
+        Path("data") / "results" / "shap_explanations.csv"
+    )
     shap_results_path.parent.mkdir(parents=True, exist_ok=True)
     shap_results.to_csv(shap_results_path, index=True)
     print(f"SHAP explanations saved to {shap_results_path}")
+    return shap_results
+
+
+if __name__ == "__main__":
+    run_explain_experiment()

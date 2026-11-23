@@ -1,4 +1,9 @@
 # Select input features
+SELECTED_CLIENTS = [
+    "T282", "T39", "T106", "T201", "T279",
+    "T7", "T248", "T136", "T316", "T317",
+]
+
 forecast_cols = [
     "hour", "day_of_week", "month", "is_weekend",
     "lag_24h", "lag_48h", "lag_168h", "previous_day_mean",
@@ -9,7 +14,7 @@ anomaly_features = [
     "lag_24h", "rolling_mean_24h", "rolling_std_24h", "deviation_from_mean"
 ]
 
-def forecast_split(df_t, feature_cols=forecast_cols, target_col="target_kw", date_val="2014-01-01", date_test="2014-07-01"):
+def per_client_forecast_split(df_t, feature_cols=forecast_cols, target_col="target_kw", date_val="2014-01-01", date_test="2014-07-01"):
 
     # All data before January 1, 2014. This is used to train the ML models.
     train = df_t[df_t.index < date_val].copy()
@@ -38,6 +43,28 @@ def forecast_split(df_t, feature_cols=forecast_cols, target_col="target_kw", dat
         raise ValueError("The chronological split produced an empty dataset.")
 
     return X_train, y_train, X_val, y_val, X_test, y_test
+
+
+
+def global_forecast_split(X, y, metadata, date_val="2014-01-01", date_test="2014-07-01"):
+    train_mask = metadata["timestamp"] < date_val
+    val_mask = (
+        (metadata["timestamp"] >= date_val)
+        & (metadata["timestamp"] < date_test)
+    )
+    test_mask = metadata["timestamp"] >= date_test
+
+    return (
+        X.loc[train_mask].reset_index(drop=True),
+        y.loc[train_mask].reset_index(drop=True),
+        X.loc[val_mask].reset_index(drop=True),
+        y.loc[val_mask].reset_index(drop=True),
+        X.loc[test_mask].reset_index(drop=True),
+        y.loc[test_mask].reset_index(drop=True),
+        metadata.loc[train_mask].reset_index(drop=True),
+        metadata.loc[val_mask].reset_index(drop=True),
+        metadata.loc[test_mask].reset_index(drop=True),
+    )
 
 
 def anomaly_split(df, anomaly_features=anomaly_features):

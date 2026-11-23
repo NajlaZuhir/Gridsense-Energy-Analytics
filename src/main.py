@@ -1,63 +1,44 @@
-from pathlib import Path
-import pandas as pd
+import argparse
 
-from preprocessing import preprocess_data
-from features import final_df
-from train import run_train
+from global_forecast import run_global_forecast_experiment
+from per_client_forecast import run_per_client_forecast_experiment
+from anomalies import run_anomaly_experiment
+from explain import run_explain_experiment
 
 
-def run_ml_pipeline(meter_id, df):
+def parse_args():
+    parser = argparse.ArgumentParser(
+        description="Run per-client or global electricity forecasting."
+    )
+    parser.add_argument(
+        "--mode",
+        choices=["per-client", "global", "anomalies", "explain", "all"],
+        default="all",
+        help="Forecasting pipeline to run.",
+    )
+    parser.add_argument(
+        "--meter-id",
+        default="T1",
+        help="Meter ID used by anomaly and explain modes.",
+    )
+    return parser.parse_args()
 
-    # 1. Select requested meter
-    meter_df = df[df["meter_id"] == meter_id].copy()
 
-    if meter_df.empty:
-        raise ValueError(f"No records found for meter {meter_id}.")
+def main():
+    args = parse_args()
 
-    # 2. Train, evaluate and save model
-    metrics = run_train(meter_df, meter_id=meter_id)
+    if args.mode in ("per-client", "all"):
+        run_per_client_forecast_experiment()
 
-    return metrics
+    if args.mode in ("global", "all"):
+        run_global_forecast_experiment()
+
+    if args.mode in ("anomalies", "all"):
+        run_anomaly_experiment(meter_id=args.meter_id)
+
+    if args.mode in ("explain", "all"):
+        run_explain_experiment(meter_id=args.meter_id)
 
 
 if __name__ == "__main__":
-
-    selected_clients = [
-        "T282", "T39", "T106", "T201", "T279",
-        "T7", "T248", "T136", "T316", "T317"
-    ]
-
-    raw_path = Path("data") / "raw" / "electricity_hourly_dataset.tsf"
-
-    # 1. Preprocess once
-    df = preprocess_data(raw_path)
-
-    # 2. Generate features once
-    df = final_df(df)
-
-    # 3. Run pipeline for each client
-    all_metrics = []
-
-    for meter_id in selected_clients:
-
-        print(f"\nRunning ML pipeline for meter: {meter_id}")
-
-        metrics = run_ml_pipeline(meter_id, df)
-
-        all_metrics.append(metrics)
-
-    # 4. Save evaluation results
-    results_df = pd.DataFrame(all_metrics)
-
-    results_path = (
-        Path("data") / "results" / "per_client_forecasting_metrics.csv"
-    )
-
-    results_path.parent.mkdir(parents=True, exist_ok=True)
-
-    results_df.to_csv(results_path, index=False)
-
-    print("\nPer-client forecasting results:")
-    print(results_df.to_string(index=False))
-
-    print(f"\nMetrics saved to {results_path}")
+    main()

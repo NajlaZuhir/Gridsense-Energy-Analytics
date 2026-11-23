@@ -78,6 +78,8 @@ def preprocess_data(file_path):
         processed_path = os.path.join("data\\processed", "cleaned_electricity_hourly_dataset.parquet")
         df_cleaned.to_parquet(processed_path, index=True)
         print(f"Data validation passed: {validation_passed}")
+    else:
+        raise ValueError("Data validation failed.")
     
     return df_cleaned
 

@@ -67,9 +67,8 @@ def final_df(df):
     # Remove rows with missing engineered features
     df = df.dropna().copy()
 
-    if df.isnull().sum().sum() ==0:
-        final_path = os.path.join("data\\processed", "features_electricity_hourly_dataset.parquet")
-        df.to_parquet(final_path, index=True)
+    if df.isnull().sum().sum() != 0:
+        raise ValueError("Feature dataframe contains missing values.")
     return df
 
 if __name__ == "__main__":
@@ -77,6 +76,11 @@ if __name__ == "__main__":
     data_path = os.path.join("data\\processed", "cleaned_electricity_hourly_dataset.parquet")
     processed_data = pd.read_parquet(data_path)
     df = final_df(processed_data)
+    final_path = os.path.join(
+        "data\\processed",
+        "features_electricity_hourly_dataset.parquet",
+    )
+    df.to_parquet(final_path, index=True)
 
     df_t1 = df[df["meter_id"] == "T1"].copy()
     t1_path = os.path.join(f"data\\processed", f"T1_electricity_hourly_dataset.parquet")

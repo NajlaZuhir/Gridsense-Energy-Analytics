@@ -65,16 +65,33 @@ def detect_anomalies(df):
     print(anomaly_stats)
 
     return anomaly_results
-if __name__ == "__main__":
-    # Load the processed features dataset
-    t1 = Path("data") / "processed" / "T1_electricity_hourly_dataset.parquet"
-    df = pd.read_parquet(t1)
 
-    # Detect anomalies
+
+def run_anomaly_experiment(
+    data_path="data/processed/features_electricity_hourly_dataset.parquet",
+    meter_id="T1",
+):
+    df = pd.read_parquet(data_path)
+    if meter_id is not None:
+        if "meter_id" in df.columns:
+            df = df[df["meter_id"] == meter_id].copy()
+        if df.empty:
+            raise ValueError(
+                f"No records found for meter {meter_id}."
+            )
     anomaly_results = detect_anomalies(df)
 
-    # Save the results to a CSV file
-    anomaly_results_path = Path("data") / "results" / "anomaly_results.csv"
+    anomaly_results_path = (
+        Path("data") / "results" / "anomaly_results.csv"
+    )
     anomaly_results_path.parent.mkdir(parents=True, exist_ok=True)
     anomaly_results.to_csv(anomaly_results_path, index=True)
-    print(f"Anomaly detection results saved to {anomaly_results_path}")
+    print(
+        f"Anomaly detection results saved to "
+        f"{anomaly_results_path}"
+    )
+    return anomaly_results
+
+
+if __name__ == "__main__":
+    run_anomaly_experiment()
