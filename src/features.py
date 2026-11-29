@@ -2,6 +2,12 @@
 import numpy as np
 import os
 import pandas as pd
+from pathlib import Path
+
+
+DEFAULT_FEATURES_PATH = Path("data/processed/features_electricity_hourly_dataset.parquet")
+CLEANED_DATA_PATH = Path("data/processed/cleaned_electricity_hourly_dataset.parquet")
+
 
 def create_forecast_features(df):
     df = df.copy()
@@ -70,6 +76,23 @@ def final_df(df):
     if df.isnull().sum().sum() != 0:
         raise ValueError("Feature dataframe contains missing values.")
     return df
+
+def load_meter_features(data_path=DEFAULT_FEATURES_PATH, meter_id=None):
+    data_path = Path(data_path)
+    if data_path == DEFAULT_FEATURES_PATH and not data_path.is_file():
+        if not CLEANED_DATA_PATH.is_file():
+            raise FileNotFoundError(
+                f"Missing {CLEANED_DATA_PATH}. Run python src/preprocessing.py first."
+            )
+        filters = [("meter_id", "==", meter_id)] if meter_id is not None else None
+        cleaned = pd.read_parquet(CLEANED_DATA_PATH, filters=filters)
+        return final_df(cleaned.sort_index())
+
+    df = pd.read_parquet(data_path)
+    if meter_id is not None and "meter_id" in df.columns:
+        df = df[df["meter_id"] == meter_id].copy()
+    return df
+
 
 if __name__ == "__main__":
 

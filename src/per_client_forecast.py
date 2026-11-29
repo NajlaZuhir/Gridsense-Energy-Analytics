@@ -162,10 +162,8 @@ def run_per_client_forecast_experiment(
         all_metrics.append(metrics)
 
     results_df = pd.DataFrame(all_metrics)
-    results_path = (
-        Path("data") / "results"
-        / "per_client_forecasting_metrics.csv"
-    )
+    prefix = f"{meter_id}_" if meter_id is not None else ""
+    results_path = Path("data/results") / f"{prefix}per_client_forecasting_metrics.csv"
     results_path.parent.mkdir(parents=True, exist_ok=True)
     results_df.to_csv(results_path, index=False)
 

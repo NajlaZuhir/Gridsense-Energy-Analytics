@@ -8,6 +8,7 @@ from xgboost import XGBRegressor
 
 from data_split import forecast_cols, global_forecast_split
 from global_preprocessing import (
+    calculate_consumption_stats,
     fit_client_scalers,
     inverse_normalize_predictions,
     normalize_features,
@@ -170,24 +171,32 @@ def predict_saved_global(meter_id, history):
     with (MODEL_DIR / "global_normalization_stats.json").open() as stats_file:
         client_stats = json.load(stats_file)
 
-    if meter_id not in client_stats:
-        raise ValueError(f"The saved global model does not support meter {meter_id}.")
-
     with (MODEL_DIR / "global_features_v2.json").open() as feature_file:
         feature_order = json.load(feature_file)
 
-    future = build_next_24h_features(history)
+    if "timestamp" in history.columns:
+        history = history.sort_values("timestamp")
+    else:
+        history = history.sort_index()
+
+    future = build_next_24h_features(history.tail(168))
+    meter_stats = client_stats.get(meter_id)
+    if meter_stats is None:
+        meter_stats = calculate_consumption_stats(history["consumption_kw"])
+    prediction_stats = {meter_id: meter_stats}
+
+    # Unseen meters have no matching identity feature, so all meter flags are zero.
     for column in feature_order:
         if column.startswith("meter_"):
             future[column] = int(column == f"meter_{meter_id}")
 
     metadata = pd.DataFrame({"meter_id": meter_id}, index=future.index)
-    features = normalize_features(future[feature_order], metadata, client_stats)
+    features = normalize_features(future[feature_order], metadata, prediction_stats)
 
     model = XGBRegressor()
     model.load_model(model_path)
     predictions = inverse_normalize_predictions(
-        model.predict(features), metadata, client_stats
+        model.predict(features), metadata, prediction_stats
     )
     return pd.DataFrame({"predicted_kw": predictions}, index=future.index)
 

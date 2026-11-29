@@ -63,6 +63,11 @@ def prepare_global_dataset(df, feature_cols):
     return X, y, metadata
 
 
+def calculate_consumption_stats(readings):
+    std = float(readings.std(ddof=0))
+    return {"mean": float(readings.mean()), "std": std if std != 0 else 1.0}
+
+
 def fit_client_scalers(y_train, meta_train):
     client_stats = {}
 
@@ -71,11 +76,7 @@ def fit_client_scalers(y_train, meta_train):
         if client_values.empty:
             raise ValueError(f"No training data found for {meter_id}.")
 
-        std = float(client_values.std(ddof=0))
-        client_stats[meter_id] = {
-            "mean": float(client_values.mean()),
-            "std": std if std != 0 else 1.0,
-        }
+        client_stats[meter_id] = calculate_consumption_stats(client_values)
 
     return client_stats
 
@@ -83,10 +84,10 @@ def fit_client_scalers(y_train, meta_train):
 def normalize_features(X, metadata, client_stats):
     X_normalized = X.copy()
 
-    for meter_id in SELECTED_CLIENTS:
+    for meter_id, stats in client_stats.items():
         mask = metadata["meter_id"] == meter_id
-        mean = client_stats[meter_id]["mean"]
-        std = client_stats[meter_id]["std"]
+        mean = stats["mean"]
+        std = stats["std"]
 
         for col in LEVEL_FEATURES:
             if col in X_normalized.columns:
@@ -119,10 +120,10 @@ def inverse_normalize_predictions(predictions, metadata, client_stats):
     predictions_kw = np.asarray(predictions, dtype=float).copy()
     meter_values = metadata["meter_id"].to_numpy()
 
-    for meter_id in SELECTED_CLIENTS:
+    for meter_id, stats in client_stats.items():
         mask = meter_values == meter_id
-        mean = client_stats[meter_id]["mean"]
-        std = client_stats[meter_id]["std"]
+        mean = stats["mean"]
+        std = stats["std"]
         predictions_kw[mask] = predictions_kw[mask] * std + mean
 
     return predictions_kw

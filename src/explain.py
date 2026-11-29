@@ -3,6 +3,7 @@
 import shap
 import pandas as pd
 from data_split import forecast_cols
+from features import DEFAULT_FEATURES_PATH, load_meter_features
 from pathlib import Path
 from xgboost import XGBRegressor
 import numpy as np
@@ -61,17 +62,22 @@ def explain_forecast(model, features = forecast_cols):
 
 
 def run_explain_experiment(
-    data_path="data/processed/features_electricity_hourly_dataset.parquet",
+    data_path=DEFAULT_FEATURES_PATH,
     model_path=None,
     meter_id="T1",
 ):
-    df = pd.read_parquet(data_path)
+    if model_path is None:
+        model_path = Path("models") / f"{meter_id}_xgboost.json"
+        if not model_path.is_file():
+            raise FileNotFoundError(
+                f"No saved model for {meter_id} at {model_path}. "
+                f"Run python src/main.py --mode per-client --meter-id {meter_id} first."
+            )
+
+    df = load_meter_features(data_path, meter_id)
 
     if "timestamp" not in df.columns:
         df = df.reset_index()
-
-    if "meter_id" in df.columns:
-        df = df[df["meter_id"] == meter_id].copy()
 
     if df.empty:
         raise ValueError(f"No records found for meter {meter_id}.")
@@ -91,9 +97,6 @@ def run_explain_experiment(
             f"No forecasting rows available for meter {meter_id}."
         )
 
-    if model_path is None:
-        model_path = f"models/{meter_id}_xgboost.json"
-
     xgb_model = XGBRegressor()
     xgb_model.load_model(model_path)
 
@@ -101,9 +104,7 @@ def run_explain_experiment(
     print("SHAP explanations generated successfully.")
     print(shap_results.head())
 
-    shap_results_path = (
-        Path("data") / "results" / "shap_explanations.csv"
-    )
+    shap_results_path = Path("data/results") / f"{meter_id}_shap_explanations.csv"
     shap_results_path.parent.mkdir(parents=True, exist_ok=True)
     shap_results.to_csv(shap_results_path, index=True)
     print(f"SHAP explanations saved to {shap_results_path}")

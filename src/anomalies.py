@@ -2,7 +2,7 @@
 from data_split import anomaly_split
 from sklearn.ensemble import IsolationForest
 from pathlib import Path
-import pandas as pd
+from features import DEFAULT_FEATURES_PATH, load_meter_features
 
 def train_isolation_forest(anomaly_train):
     # Initialize Isolation Forest
@@ -69,22 +69,16 @@ def detect_anomalies(df):
 
 
 def run_anomaly_experiment(
-    data_path="data/processed/features_electricity_hourly_dataset.parquet",
+    data_path=DEFAULT_FEATURES_PATH,
     meter_id="T1",
 ):
-    df = pd.read_parquet(data_path)
-    if meter_id is not None:
-        if "meter_id" in df.columns:
-            df = df[df["meter_id"] == meter_id].copy()
-        if df.empty:
-            raise ValueError(
-                f"No records found for meter {meter_id}."
-            )
+    df = load_meter_features(data_path, meter_id)
+    if meter_id is not None and df.empty:
+        raise ValueError(f"No records found for meter {meter_id}.")
     anomaly_results = detect_anomalies(df)
 
-    anomaly_results_path = (
-        Path("data") / "results" / "anomaly_results.csv"
-    )
+    prefix = f"{meter_id}_" if meter_id is not None else ""
+    anomaly_results_path = Path("data/results") / f"{prefix}anomaly_results.csv"
     anomaly_results_path.parent.mkdir(parents=True, exist_ok=True)
     anomaly_results.to_csv(anomaly_results_path, index=True)
     print(
