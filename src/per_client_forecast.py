@@ -1,3 +1,4 @@
+"""4.1) Per-client forecasting"""
 
 import numpy as np
 import pandas as pd
@@ -15,10 +16,8 @@ from data_split import SELECTED_CLIENTS
 from evaluate import evaluate_forecast
 
 
-def forecast_next_24h(model, data, feature_cols):
-    """
-    Forecast the next 24 hours using completed daily history.
-    """
+def build_next_24h_features(data):
+    """Build forecasting features from completed daily history."""
 
     data = data.copy()
 
@@ -78,12 +77,23 @@ def forecast_next_24h(model, data, feature_cols):
     future["previous_day_mean"] = yesterday.mean()
     future["previous_day_std"] = yesterday.std()
 
-    # 4. Generate forecast
-    future["predicted_kw"] = model.predict(
-        future[feature_cols]
-    )
+    return future
 
+
+def forecast_next_24h(model, data, feature_cols):
+    future = build_next_24h_features(data)
+    future["predicted_kw"] = model.predict(future[feature_cols])
     return future[["predicted_kw"]]
+
+
+def predict_saved_per_client(meter_id, history):
+    model_path = Path("models") / f"{meter_id}_xgboost.json"
+    if not model_path.is_file():
+        raise FileNotFoundError(f"No saved model for {meter_id} at {model_path}.")
+
+    model = XGBRegressor()
+    model.load_model(model_path)
+    return forecast_next_24h(model, history, forecast_cols)
 
 
 def run_train_per_client(
@@ -132,20 +142,22 @@ def run_train_per_client(
 
 def run_per_client_forecast_experiment(
     raw_path="data/raw/electricity_hourly_dataset.tsf",
+    meter_id=None,
 ):
     df = preprocess_data(raw_path)
     df = final_df(df)
 
     all_metrics = []
-    for meter_id in SELECTED_CLIENTS:
-        meter_df = df[df["meter_id"] == meter_id].copy()
+    meter_ids = [meter_id] if meter_id is not None else SELECTED_CLIENTS
+    for selected_meter_id in meter_ids:
+        meter_df = df[df["meter_id"] == selected_meter_id].copy()
         if meter_df.empty:
-            raise ValueError(f"No records found for meter {meter_id}.")
+            raise ValueError(f"No records found for meter {selected_meter_id}.")
 
-        print(f"\nRunning ML pipeline for meter: {meter_id}")
+        print(f"\nRunning ML pipeline for meter: {selected_meter_id}")
         metrics = run_train_per_client(
             meter_df,
-            meter_id=meter_id,
+            meter_id=selected_meter_id,
         )
         all_metrics.append(metrics)
 

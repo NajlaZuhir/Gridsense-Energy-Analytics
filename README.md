@@ -31,11 +31,11 @@ src/
 ├── data_split.py                 # Per-client, global, and anomaly data splits
 ├── train.py                      # Shared XGBoost model creation and retraining
 ├── evaluate.py                   # Shared forecasting metrics
-├── per_client_forecast.py        # Per-client training and 24-hour forecasting
+├── per_client_forecast.py        # Component 1 — Electricity Consumption Forecasting - Per-client training and 24-hour forecasting
 ├── global_preprocessing.py       # Global dataset preparation and normalization
-├── global_forecast.py            # Normalized global forecasting pipeline
-├── anomalies.py                  # Isolation Forest anomaly detection
-└── explain.py                    # SHAP model explanations
+├── global_forecast.py            # Component 1 — Electricity Consumption Forecasting - Normalized global pipeline
+├── anomalies.py                  # Component 2 — Anomaly Detection - with Isolation Forest
+└── explain.py                    # Component 3 — Explainable AI - SHAP model explanations
 ```
 
 ## Run the Project
@@ -44,6 +44,7 @@ Run a specific pipeline:
 
 ```powershell
 python src/main.py --mode per-client
+python src/main.py --mode per-client --meter-id T39
 python src/main.py --mode global
 python src/main.py --mode anomalies --meter-id T39
 python src/main.py --mode explain --meter-id T39
@@ -55,4 +56,13 @@ Run every pipeline:
 python src/main.py --mode all
 ```
 
-The per-client pipeline trains one model per selected meter. The global pipeline trains normalized models across all selected meters. Anomaly detection and SHAP explanations can be run for a specific meter using `--meter-id`.
+The per-client pipeline trains one model per selected meter by default. Pass `--meter-id` to train one meter from the dataset. The global pipeline trains normalized models across all selected meters. Anomaly detection and SHAP explanations can be run for a specific meter using `--meter-id` (default: `T1`).
+
+### Forecast with a saved model
+
+```powershell
+python src/main.py --mode predict --model per-client --meter-id T6
+python src/main.py --mode predict --model global --meter-id T39
+```
+
+Prediction uses the cleaned Parquet file from training and prints 24 hourly predictions in kW after the latest completed day for the meter. The per-client option requires the saved model for that meter. The global option supports meters included in the saved global model's normalization file.

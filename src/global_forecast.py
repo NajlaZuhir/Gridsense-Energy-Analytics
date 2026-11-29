@@ -1,9 +1,10 @@
-
+""" 4.2) Global forecasting pipeline """
 from pathlib import Path
 import json
 
 import numpy as np
 import pandas as pd
+from xgboost import XGBRegressor
 
 from data_split import forecast_cols, global_forecast_split
 from global_preprocessing import (
@@ -13,6 +14,7 @@ from global_preprocessing import (
     normalize_target,
     prepare_global_dataset,
 )
+from per_client_forecast import build_next_24h_features
 from train import save_model, train_validation_and_final_models
 from evaluate import calculate_metrics, evaluate_per_client
 from data_split import SELECTED_CLIENTS
@@ -158,6 +160,36 @@ def run_global_forecast_experiment(
     print(RESULTS_DIR / "global_v2_forecasting_metrics.csv")
     print(RESULTS_DIR / "global_v2_overall_metrics.csv")
     return client_results, overall_results
+
+
+def predict_saved_global(meter_id, history):
+    model_path = MODEL_DIR / "global_xgboost_v2.json"
+    if not model_path.is_file():
+        raise FileNotFoundError(f"No saved global model at {model_path}.")
+
+    with (MODEL_DIR / "global_normalization_stats.json").open() as stats_file:
+        client_stats = json.load(stats_file)
+
+    if meter_id not in client_stats:
+        raise ValueError(f"The saved global model does not support meter {meter_id}.")
+
+    with (MODEL_DIR / "global_features_v2.json").open() as feature_file:
+        feature_order = json.load(feature_file)
+
+    future = build_next_24h_features(history)
+    for column in feature_order:
+        if column.startswith("meter_"):
+            future[column] = int(column == f"meter_{meter_id}")
+
+    metadata = pd.DataFrame({"meter_id": meter_id}, index=future.index)
+    features = normalize_features(future[feature_order], metadata, client_stats)
+
+    model = XGBRegressor()
+    model.load_model(model_path)
+    predictions = inverse_normalize_predictions(
+        model.predict(features), metadata, client_stats
+    )
+    return pd.DataFrame({"predicted_kw": predictions}, index=future.index)
 
 
 if __name__ == "__main__":

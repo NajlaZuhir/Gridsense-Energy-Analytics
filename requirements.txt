@@ -1,5 +1,11 @@
 pandas
+numpy
 pyarrow
 scikit-learn
 xgboost
 shap
+matplotlib
+seaborn
+statsmodels
+plotly
+joblib
