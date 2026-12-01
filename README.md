@@ -1,5 +1,5 @@
 # Gridsense-Energy-Analytics
-Machine learning-powered electricity consumption analytics featuring 24-hour forecasting, anomaly detection, and SHAP-based explainability.
+Machine learning-powered electricity consumption analytics. Forecast hourly electricity consumption 24 hours ahead with XGBoost, flag unusual readings with Isolation Forest, and explain forecasts with SHAP.
 
 ## Technology Stack
 
@@ -47,31 +47,14 @@ src/
 
 Run a specific pipeline:
 
-```powershell
-python src/main.py --mode per-client
-python src/main.py --mode per-client --meter-id T39
-python src/main.py --mode global
-python src/main.py --mode anomalies --meter-id T39
-python src/main.py --mode explain --meter-id T39
-```
+| Task | Command |
+| --- | --- |
+| Train separate models for all 10 selected meters | `python src/main.py --mode per-client` |
+| Train one meter from the dataset. Pass `--meter-id`| `python src/main.py --mode per-client --meter-id T39` |
+| Train the shared Global model for 10 selected representative meters | `python src/main.py --mode global` |
+| Forecast with the saved Global model for a meter | `python src/main.py --mode predict --model global --meter-id T39` |
+| Detect anomalies for a meter | `python src/main.py --mode anomalies --meter-id T39` |
+| Explain a saved per-meter model | `python src/main.py --mode explain --meter-id T39` |
+| Train both model types, detect anomalies, and run SHAP | `python src/main.py --mode all` |
 
-Run every pipeline:
 
-```powershell
-python src/main.py --mode all
-```
-
-The per-client pipeline trains one model per selected meter by default. Pass `--meter-id` to train one meter from the dataset. The global pipeline trains normalized models across all selected meters. Anomaly detection and SHAP explanations can be run for a specific meter using `--meter-id`. Standalone anomaly and explain modes default to `T1`. With no meter specified, `--mode all` uses the first selected meter for anomalies and SHAP, so a saved forecasting model is available from the training stage.
-
-### Forecast with a saved model
-
-```powershell
-python src/main.py --mode predict --model per-client --meter-id T6
-python src/main.py --mode predict --model global --meter-id T6
-```
-
-Prediction uses the cleaned Parquet file from training and prints 24 hourly predictions in kW after the latest completed day for the meter. The per-client option requires the saved model for that meter. The global option reuses the saved Global V2 model. For meters seen during training, it uses their saved normalization stats. For other meters, it calculates those stats from readings through the forecast cutoff and sets all meter ID indicators to zero. The original experiment evaluated the training meters.
-
-Both prediction modes also report MAE, RMSE, and WAPE for a separate 24-hour backtest on the latest observed day, using only readings before that day to generate its forecast. WAPE is unavailable when total observed usage is zero.
-
-Outputs for a single meter use its ID as a filename prefix. For example, `data/results/` can contain `T6_per_client_forecasting_metrics.csv`, `T6_per_client_forecast.csv`, `T6_global_forecast.csv`, `T6_anomaly_results.csv`, and `T6_shap_explanations.csv`. The saved per-client model follows the same convention in `models/T6_xgboost.json`. Rerunning the same operation for the same meter replaces its output. Shared models and reports covering multiple meters keep their existing names.
