@@ -14,17 +14,10 @@ Machine learning-powered electricity consumption analytics. Forecast hourly elec
 - **Visualization:** Matplotlib and Plotly in the Jupyter notebooks
 - **Development environment:** Jupyter Notebook and Python CLI
 
-## Representative Meter Selection and Global Training
-
-We built consumption profiles for 321 meters using readings before January 2014. The profiles summarize usage level, variability, and the share of zero readings. After log-transforming skewed features and standardizing the profiles, we used K-means to form 10 clusters and selected the actual meter closest to each cluster centroid. The selection process is documented in the [multi-client experiment notebook](experiments/Multi_client_Experiments.ipynb).
-
-We trained one shared XGBoost model on the 10 representative meters. Global V1 used raw consumption in kW. Global V2 uses each meter's training-period mean and standard deviation to normalize its consumption features and target so meters with higher loads have less influence on the shared training objective. Predictions are converted back to kW for evaluation.
-
-## Results & Model Comparison
-
-We evaluated both global model versions and the individual XGBoost models using chronological training, validation, and test splits for the 10 representative meters. Global V2 improved on Global V1. On the test set, Global V2 had lower MAE than the corresponding individual model for 3 of the 10 meters, while individual models had lower MAE for the other 7.
-
-This comparison covers the 10 training meters. Forecasting for other meters is supported by the CLI, but performance on unseen meters was outside the original experiment.
+## Two Types of Forecasting Models
+- **Per-client model:** Trains one XGBoost model per meter. It uses that meter’s past readings to predict its next 24 hours of electricity use.
+- **Global model (V2):** Trains one XGBoost model on 10 representative meters. It scales each meter’s readings so high-usage meters don’t dominate training, then converts predictions back to kW.
+-   Used K-means to form 10 clusters and selected the actual meter closest to each cluster centroid. The selection process is documented in the [multi-client experiment notebook](experiments/Multi_client_Experiments.ipynb).
 
 ## Project Structure
 
@@ -43,9 +36,7 @@ src/
 └── explain.py                    # Component 3 — Explainable AI - SHAP model explanations
 ```
 
-## Run the Project
-
-Run a specific pipeline:
+## Run a specific pipeline:
 
 | Task | Command |
 | --- | --- |
