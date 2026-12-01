@@ -29,11 +29,11 @@ Test errors are averaged equally across the 10 representative meters. Lower is b
 | Global V1 — Raw consumption | 198.37 | 331.05 |
 | Global V2 — Normalized per meter | 191.79 | 318.85 |
 
-Per-meter normalization reduced the global model’s MAE by **3.3%**. Compared with the per-client models, Global V2 had lower MAE on 3 of 10 meters (T201, T279, and T317).
+Per-meter normalization reduced the global model’s MAE by **3.3%**. Compared with the per-client models, Global V2 had lower MAE on 3 of 10 meters.
 
 See the [meter selection notebook](experiments/representative_meter_selection.ipynb) for how the 10 meters were chosen. The [global model comparison script](experiments/compare_global_v1_v2.py) generates the V1 and V2 test metrics.
 
-## Project Structure
+## ML Pipeline Structure
 
 ```text
 src/
