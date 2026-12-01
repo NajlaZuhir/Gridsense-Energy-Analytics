@@ -18,6 +18,20 @@ Machine learning-powered electricity consumption analytics. Forecast hourly elec
 - **Per-client model:** Trains one XGBoost model per meter. It uses that meter’s past readings to predict its next 24 hours of electricity use.
 - **Global model (V2):** Trains one XGBoost model on 10 representative meters. It scales each meter’s readings so high-usage meters don’t dominate training, then converts predictions back to kW.
     - Used K-means to form 10 clusters and selected the actual meter closest to each cluster centroid. The selection process is documented in the [meter selection notebook](experiments/per_meter_vs_global.ipynb).
+ 
+## Forecasting Results
+
+Test errors are averaged equally across the 10 representative meters. Lower is better.
+
+| XGBoost model | Test MAE (kW) | Test RMSE (kW) |
+| --- | ---: | ---: |
+| Per-client | **187.47** | **317.69** |
+| Global V1 — Raw consumption | 198.37 | 331.05 |
+| Global V2 — Normalized per meter | 191.79 | 318.85 |
+
+Per-meter normalization reduced the global model’s MAE by **3.3%**. Compared with the per-client models, Global V2 had lower MAE on 3 of 10 meters (T201, T279, and T317).
+
+See the [meter selection notebook](experiments/representative_meter_selection.ipynb) for how the 10 meters were chosen. The [global model comparison script](experiments/compare_global_v1_v2.py) generates the V1 and V2 test metrics.
 
 ## Project Structure
 
