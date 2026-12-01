@@ -17,7 +17,7 @@ Machine learning-powered electricity consumption analytics. Forecast hourly elec
 ## Two Types of Forecasting Models
 - **Per-client model:** Trains one XGBoost model per meter. It uses that meter’s past readings to predict its next 24 hours of electricity use.
 - **Global model (V2):** Trains one XGBoost model on 10 representative meters. It scales each meter’s readings so high-usage meters don’t dominate training, then converts predictions back to kW.
-    - Used K-means to form 10 clusters and selected the actual meter closest to each cluster centroid. The selection process is documented in the [multi-client experiment notebook](experiments/Multi_client_Experiments.ipynb).
+    - Used K-means to form 10 clusters and selected the actual meter closest to each cluster centroid. The selection process is documented in the [meter selection notebook](experiments/per_meter_vs_global.ipynb).
 
 ## Project Structure
 
